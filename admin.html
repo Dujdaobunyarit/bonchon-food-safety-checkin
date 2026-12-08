@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · Food Safety Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--red:#d7141d;--red-d:#a50f16;--ink:#1d2330;--mute:#6b7385;--line:#e4e7ee;--bg:#f6f7fa;--card:#fff;--green:#14995a;--green-bg:#e7f6ee;--amber:#b7791f;--amber-bg:#fff6e5;--grey-bg:#eef0f4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Kanit,system-ui,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+header h1{margin:0;font-size:24px;font-weight:700}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.live{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px}
+.live i{width:9px;height:9px;border-radius:50%;background:#c3c8d3}
+.live.on i{background:var(--green);box-shadow:0 0 0 0 rgba(20,153,90,.5);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(20,153,90,0)}100%{box-shadow:0 0 0 0 rgba(20,153,90,0)}}
+.card{background:var(--card);border-radius:16px;box-shadow:0 4px 18px rgba(20,25,40,.06);padding:16px}
+.login{max-width:380px;margin:80px auto}
+.login h2{margin:0 0 4px}
+.login p{margin:0 0 14px;color:var(--mute);font-size:14px}
+input,select{font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--red)}
+.login input{width:100%;font-size:16px;padding:12px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-weight:600;color:#fff;background:var(--red);white-space:nowrap}
+.btn:hover{background:var(--red-d)}
+.btn.green{background:var(--green)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.full{width:100%;justify-content:center;margin-top:12px;padding:12px}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.err{color:var(--red);font-size:14px;margin-top:10px;min-height:1em}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.stat .k{color:var(--mute);font-size:13px}
+.stat .v{font-size:32px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:15px;color:var(--mute);font-weight:400}
+.stat.ok .v{color:var(--green)} .stat.no .v{color:var(--red)} .stat.walk .v{color:var(--amber)}
+.bar{height:8px;border-radius:99px;background:var(--grey-bg);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);transition:width .4s}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools #q{flex:1 1 220px}
+.seg{display:inline-flex;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:7px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.meta{display:flex;gap:12px;align-items:center;color:var(--mute);font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.meta .sp{margin-left:auto}
+.tablewrap{overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(20,25,40,.06);max-height:70vh}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:980px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#fafbfc;color:var(--mute);font-weight:600;position:sticky;top:0;z-index:1;cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--ink)}
+td.num{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+td.emp{font-variant-numeric:tabular-nums}
+tbody tr:hover{background:#fafbfc}
+tbody tr.flash{animation:flash 2.4s ease-out}
+@keyframes flash{0%{background:#d6f3e3}100%{background:transparent}}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--green-bg);color:var(--green)}
+.pill.no{background:var(--grey-bg);color:var(--mute)}
+.pill.walk{background:var(--amber-bg);color:var(--amber)}
+.note{color:var(--amber);font-size:13px}
+.empty{color:var(--mute);text-align:center;padding:28px}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.live{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card login" id="login">
+    <h2>Admin · Food Safety</h2>
+    <p>ดูรายชื่อผู้เข้าอบรมแบบเรียลไทม์</p>
+    <form id="loginForm">
+      <input id="pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" required>
+      <button class="btn full" id="loginBtn" type="submit">เข้าสู่ระบบ</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </section>
+
+  <main id="app" hidden>
+    <header>
+      <div>
+        <h1>เช็กชื่อ · หลักสูตร Food Safety</h1>
+        <p>8 ธันวาคม 2569 · 09.00 – 17.00 น. · Microsoft Teams</p>
+      </div>
+      <span class="live" id="live"><i></i><span id="liveTxt">กำลังเชื่อมต่อ...</span></span>
+    </header>
+
+    <div class="stats">
+      <div class="card stat"><div class="k">ผู้มีรายชื่อ</div><div class="v" id="sAll">0</div><div class="k" id="sPost"></div></div>
+      <div class="card stat ok"><div class="k">มาแล้ว (ในรายชื่อ)</div><div class="v" id="sOk">0</div><div class="bar"><i id="bOk" style="width:0"></i></div></div>
+      <div class="card stat no"><div class="k">ยังไม่มา</div><div class="v" id="sNo">0</div><div class="k" id="sNoNote"></div></div>
+      <div class="card stat walk"><div class="k">ลงชื่อเพิ่ม (นอกรายชื่อ)</div><div class="v" id="sWalk">0</div></div>
+    </div>
+
+    <div class="tools">
+      <input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อ / สาขา">
+      <div class="seg" id="seg" role="group" aria-label="สถานะ">
+        <button data-f="all" aria-pressed="true">ทั้งหมด</button>
+        <button data-f="ok" aria-pressed="false">มาแล้ว</button>
+        <button data-f="no" aria-pressed="false">ยังไม่มา</button>
+        <button data-f="walk" aria-pressed="false">ลงชื่อเพิ่ม</button>
+      </div>
+      <select id="fArea"><option value="">ทุก Area</option></select>
+      <select id="fPos"><option value="">ทุกตำแหน่ง</option></select>
+      <button class="btn green" id="export">⬇ Export Excel</button>
+    </div>
+    <div class="meta"><span id="count"></span><span class="sp" id="upd"></span></div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th data-k="seq">#</th><th data-k="emp_id">รหัสพนักงาน</th><th data-k="name">ชื่อ - สกุล</th>
+          <th data-k="position">ตำแหน่ง</th><th data-k="branch">สาขา</th><th data-k="area">Area</th>
+          <th data-k="status">สถานะ</th><th data-k="checked_in_at">เวลาเช็กอิน</th><th>หมายเหตุ</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <p style="text-align:right;margin-top:14px"><button class="btn ghost" id="logout">ออกจากระบบ</button></p>
+  </main>
+</div>
+
+<script>
+const SB = "https://gwzsjlxvvpuslevlfqdt.supabase.co";
+const KEY = "sb_publishable_krV9mWs-5fZEXEGNUfVrcw_5t64sWCd";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+let PASS = "", ROWS = [], FILTER = "all", SORT = {k:"seq", dir:1}, poll, channel, seen = new Set(), first = true;
+try{ PASS = sessionStorage.getItem("fsPass") || ""; }catch(_){}
+
+const fmt = t => t ? new Date(t).toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",second:"2-digit"}) : "";
+const fullName = r => (r.title||"") + r.name;
+
+async function load(){
+  const r = await fetch(`${SB}/rest/v1/rpc/fs_admin_list`, {method:"POST",
+    headers:{"Content-Type":"application/json", apikey:KEY, Authorization:"Bearer "+KEY}, body:JSON.stringify({p_pass:PASS})});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const d = await r.json();
+  if(!d.ok) return false;
+  const fresh = new Set();
+  for(const x of d.rows){ const key = x.emp_id; if(x.checked_in_at && !seen.has(key) && !first) fresh.add(key); if(x.checked_in_at) seen.add(key); }
+  ROWS = d.rows; first = false;
+  fillSelects(); render(fresh);
+  $("upd").textContent = "อัปเดตล่าสุด " + fmt(new Date());
+  return true;
+}
+
+function fillSelects(){
+  for(const [id, key, label] of [["fArea","area","ทุก Area"],["fPos","position","ทุกตำแหน่ง"]]){
+    const s = $(id), cur = s.value, vals = [...new Set(ROWS.map(r=>r[key]).filter(Boolean))].sort();
+    if(s.options.length - 1 === vals.length) continue;
+    s.replaceChildren(new Option(label, ""), ...vals.map(v => new Option(v, v))); s.value = cur;
+  }
+}
+
+const statusOf = r => r.checked_in_at ? (r.walk_in ? "ลงชื่อเพิ่ม" : "มาแล้ว") : "ยังไม่มา";
+function filtered(){
+  const q = $("q").value.trim().toLowerCase().replace(/^0+/,""), a = $("fArea").value, p = $("fPos").value;
+  const list = ROWS.filter(r => {
+    if(FILTER === "ok" && !(r.checked_in_at && !r.walk_in)) return false;
+    if(FILTER === "no" && r.checked_in_at) return false;
+    if(FILTER === "walk" && !r.walk_in) return false;
+    if(a && r.area !== a) return false;
+    if(p && r.position !== p) return false;
+    if(!q) return true;
+    return r.emp_id.replace(/^0+/,"").includes(q) || fullName(r).toLowerCase().includes(q) || (r.branch||"").toLowerCase().includes(q);
+  });
+  const {k, dir} = SORT;
+  const val = r => k === "status" ? statusOf(r) : k === "name" ? r.name : (r[k] ?? "");
+  return list.sort((x,y) => {
+    if(k === "seq"){ const a = x.walk_in ? 1e6 : x.seq, b = y.walk_in ? 1e6 : y.seq; return (a-b)*dir || String(x.checked_in_at).localeCompare(String(y.checked_in_at)); }
+    const a = val(x), b = val(y);
+    if(a === "" && b !== "") return 1; if(b === "" && a !== "") return -1;
+    return String(a).localeCompare(String(b), "th") * dir;
+  });
+}
+
+function render(fresh = new Set()){
+  const listed = ROWS.filter(r => !r.walk_in), ok = listed.filter(r => r.checked_in_at).length,
+        walk = ROWS.filter(r => r.walk_in).length, postpone = listed.filter(r => r.note && !r.checked_in_at).length;
+  $("sAll").textContent = listed.length;
+  $("sPost").textContent = postpone ? `ขอเลื่อนรอบ ${postpone} คน` : "";
+  $("sOk").replaceChildren(String(ok), el("small", null, ` / ${listed.length}`));
+  $("bOk").style.width = (listed.length ? ok / listed.length * 100 : 0) + "%";
+  $("sNo").textContent = listed.length - ok;
+  $("sNoNote").textContent = listed.length ? `${Math.round(ok / listed.length * 100)}% มาแล้ว` : "";
+  $("sWalk").textContent = walk;
+
+  const list = filtered(), tb = $("tb");
+  $("count").textContent = `แสดง ${list.length} จาก ${ROWS.length} รายการ`;
+  tb.replaceChildren();
+  if(!list.length){ const tr = el("tr"), td = el("td","empty","ไม่มีรายชื่อตามเงื่อนไข"); td.colSpan = 9; tr.append(td); tb.append(tr); return; }
+  for(const r of list){
+    const tr = el("tr", fresh.has(r.emp_id) ? "flash" : "");
+    const st = el("td"); st.append(el("span", "pill " + (r.walk_in ? "walk" : r.checked_in_at ? "ok" : "no"), statusOf(r)));
+    const nt = el("td", "note", r.note || "");
+    tr.append(el("td","num", r.walk_in ? "+" : r.seq), el("td","emp", r.emp_id), el("td", null, fullName(r)),
+      el("td", null, r.position || ""), el("td", null, r.branch || ""), el("td", null, r.area || ""),
+      st, el("td","emp", fmt(r.checked_in_at)), nt);
+    tb.append(tr);
+  }
+}
+
+$("q").addEventListener("input", () => render());
+$("fArea").onchange = $("fPos").onchange = () => render();
+$("seg").onclick = e => { const b = e.target.closest("button"); if(!b) return; FILTER = b.dataset.f;
+  for(const x of $("seg").children) x.setAttribute("aria-pressed", x === b); render(); };
+document.querySelector("thead").onclick = e => { const th = e.target.closest("th[data-k]"); if(!th) return;
+  SORT = {k: th.dataset.k, dir: SORT.k === th.dataset.k ? -SORT.dir : 1}; render(); };
+
+function sheet(list){
+  const ws = XLSX.utils.json_to_sheet(list.map(r => ({
+    "ลำดับ": r.walk_in ? "" : r.seq, "รหัสพนักงาน": r.emp_id, "คำนำหน้า": r.title || "", "ชื่อ - สกุล": r.name,
+    "ตำแหน่ง": r.position || "", "สาขา": r.branch || "", "Area": r.area || "", "อีเมล": r.email || "",
+    "สถานะ": statusOf(r), "เวลาเช็กอิน": fmt(r.checked_in_at), "หมายเหตุ": r.note || ""})));
+  ws["!cols"] = [{wch:6},{wch:13},{wch:9},{wch:28},{wch:22},{wch:40},{wch:18},{wch:26},{wch:12},{wch:12},{wch:14}];
+  if(ws["!ref"]) ws["!autofilter"] = {ref: ws["!ref"]};
+  return ws;
+}
+$("export").onclick = async () => {
+  $("export").setAttribute("aria-disabled","true");
+  try{ await load(); }catch(_){}
+  const wb = XLSX.utils.book_new(), byTime = (a,b) => a.checked_in_at.localeCompare(b.checked_in_at);
+  XLSX.utils.book_append_sheet(wb, sheet(filtered()), "ตามตัวกรอง");
+  XLSX.utils.book_append_sheet(wb, sheet(ROWS.filter(r => r.checked_in_at).sort(byTime)), "มาแล้ว");
+  XLSX.utils.book_append_sheet(wb, sheet(ROWS.filter(r => !r.checked_in_at)), "ยังไม่มา");
+  XLSX.utils.book_append_sheet(wb, sheet(ROWS), "ทั้งหมด");
+  const stamp = new Date().toLocaleString("sv-SE",{timeZone:"Asia/Bangkok"}).slice(0,16).replace(/[-: ]/g,"");
+  XLSX.writeFile(wb, `FoodSafety_Checkin_${stamp}.xlsx`);
+  $("export").removeAttribute("aria-disabled");
+};
+
+function setLive(on, txt){ $("live").classList.toggle("on", on); $("liveTxt").textContent = txt; }
+function connect(){
+  try{
+    const sb = supabase.createClient(SB, KEY);
+    channel = sb.channel("fs-checkin")
+      .on("broadcast", {event:"changed"}, () => load().catch(()=>{}))
+      .subscribe(s => {
+        if(s === "SUBSCRIBED"){ setLive(true, "Live · อัปเดตทันที"); load().catch(()=>{}); }
+        else if(s === "CLOSED" || s === "CHANNEL_ERROR" || s === "TIMED_OUT") setLive(false, "รีเฟรชทุก 10 วินาที");
+      });
+  }catch(_){ setLive(false, "รีเฟรชทุก 10 วินาที"); }
+}
+
+async function start(){
+  $("loginErr").textContent = ""; $("loginBtn").setAttribute("aria-disabled","true"); $("loginBtn").textContent = "กำลังตรวจสอบ...";
+  try{
+    if(await load()){
+      try{ sessionStorage.setItem("fsPass", PASS); }catch(_){}
+      $("login").hidden = true; $("app").hidden = false;
+      if(!channel) connect();
+      clearInterval(poll); poll = setInterval(() => load().catch(()=>{}), 10000);
+    } else { try{ sessionStorage.removeItem("fsPass"); }catch(_){} $("loginErr").textContent = "รหัสผ่านไม่ถูกต้อง"; }
+  }catch(_){ $("loginErr").textContent = "เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"; }
+  $("loginBtn").removeAttribute("aria-disabled"); $("loginBtn").textContent = "เข้าสู่ระบบ";
+}
+$("loginForm").onsubmit = e => { e.preventDefault(); PASS = $("pass").value; start(); };
+$("logout").onclick = () => { try{ sessionStorage.removeItem("fsPass"); }catch(_){} location.reload(); };
+if(PASS) start();
+</script>
+</body>
+</html>
