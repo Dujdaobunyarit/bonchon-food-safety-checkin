@@ -65,6 +65,9 @@ tbody tr.flash{animation:flash 2.4s ease-out}
 .pill.ok{background:var(--green-bg);color:var(--green)}
 .pill.no{background:var(--grey-bg);color:var(--mute)}
 .pill.walk{background:var(--amber-bg);color:var(--amber)}
+.pill.out{background:#fde8e9;color:var(--red-d)}
+tbody tr.out td{color:var(--mute)}
+tbody tr.out td:nth-child(3){text-decoration:line-through}
 .note{color:var(--amber);font-size:13px}
 .empty{color:var(--mute);text-align:center;padding:28px}
 @media (max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.live{margin-left:0}}
@@ -106,6 +109,7 @@ tbody tr.flash{animation:flash 2.4s ease-out}
         <button data-f="ok" aria-pressed="false">มาแล้ว</button>
         <button data-f="no" aria-pressed="false">ยังไม่มา</button>
         <button data-f="walk" aria-pressed="false">ลงชื่อเพิ่ม</button>
+        <button data-f="out" aria-pressed="false">ตัดออก</button>
       </div>
       <select id="fArea"><option value="">ทุก Area</option></select>
       <select id="fPos"><option value="">ทุกตำแหน่ง</option></select>
@@ -161,13 +165,15 @@ function fillSelects(){
   }
 }
 
-const statusOf = r => r.checked_in_at ? (r.walk_in ? "ลงชื่อเพิ่ม" : "มาแล้ว") : "ยังไม่มา";
+const statusOf = r => r.checked_in_at ? (r.walk_in ? "ลงชื่อเพิ่ม" : "มาแล้ว") : r.excluded ? "ตัดออก" : "ยังไม่มา";
+const pillOf = r => r.walk_in ? "walk" : r.checked_in_at ? "ok" : r.excluded ? "out" : "no";
 function filtered(){
   const q = $("q").value.trim().toLowerCase().replace(/^0+/,""), a = $("fArea").value, p = $("fPos").value;
   const list = ROWS.filter(r => {
     if(FILTER === "ok" && !(r.checked_in_at && !r.walk_in)) return false;
-    if(FILTER === "no" && r.checked_in_at) return false;
+    if(FILTER === "no" && (r.checked_in_at || r.excluded)) return false;
     if(FILTER === "walk" && !r.walk_in) return false;
+    if(FILTER === "out" && !r.excluded) return false;
     if(a && r.area !== a) return false;
     if(p && r.position !== p) return false;
     if(!q) return true;
@@ -184,10 +190,11 @@ function filtered(){
 }
 
 function render(fresh = new Set()){
-  const listed = ROWS.filter(r => !r.walk_in), ok = listed.filter(r => r.checked_in_at).length,
+  const out = ROWS.filter(r => r.excluded && !r.walk_in).length,
+        listed = ROWS.filter(r => !r.walk_in && !r.excluded), ok = listed.filter(r => r.checked_in_at).length,
         walk = ROWS.filter(r => r.walk_in).length, postpone = listed.filter(r => r.note && !r.checked_in_at).length;
   $("sAll").textContent = listed.length;
-  $("sPost").textContent = postpone ? `ขอเลื่อนรอบ ${postpone} คน` : "";
+  $("sPost").textContent = [out ? `ตัดออก ${out} คน` : "", postpone ? `ขอเลื่อนรอบ ${postpone} คน` : ""].filter(Boolean).join(" · ");
   $("sOk").replaceChildren(String(ok), el("small", null, ` / ${listed.length}`));
   $("bOk").style.width = (listed.length ? ok / listed.length * 100 : 0) + "%";
   $("sNo").textContent = listed.length - ok;
@@ -200,7 +207,8 @@ function render(fresh = new Set()){
   if(!list.length){ const tr = el("tr"), td = el("td","empty","ไม่มีรายชื่อตามเงื่อนไข"); td.colSpan = 9; tr.append(td); tb.append(tr); return; }
   for(const r of list){
     const tr = el("tr", fresh.has(r.emp_id) ? "flash" : "");
-    const st = el("td"); st.append(el("span", "pill " + (r.walk_in ? "walk" : r.checked_in_at ? "ok" : "no"), statusOf(r)));
+    const st = el("td"); st.append(el("span", "pill " + pillOf(r), statusOf(r)));
+    if(r.excluded) tr.classList.add("out");
     const nt = el("td", "note", r.note || "");
     tr.append(el("td","num", r.walk_in ? "+" : r.seq), el("td","emp", r.emp_id), el("td", null, fullName(r)),
       el("td", null, r.position || ""), el("td", null, r.branch || ""), el("td", null, r.area || ""),
@@ -231,7 +239,8 @@ $("export").onclick = async () => {
   const wb = XLSX.utils.book_new(), byTime = (a,b) => a.checked_in_at.localeCompare(b.checked_in_at);
   XLSX.utils.book_append_sheet(wb, sheet(filtered()), "ตามตัวกรอง");
   XLSX.utils.book_append_sheet(wb, sheet(ROWS.filter(r => r.checked_in_at).sort(byTime)), "มาแล้ว");
-  XLSX.utils.book_append_sheet(wb, sheet(ROWS.filter(r => !r.checked_in_at)), "ยังไม่มา");
+  XLSX.utils.book_append_sheet(wb, sheet(ROWS.filter(r => !r.checked_in_at && !r.excluded)), "ยังไม่มา");
+  XLSX.utils.book_append_sheet(wb, sheet(ROWS.filter(r => r.excluded)), "ตัดออก");
   XLSX.utils.book_append_sheet(wb, sheet(ROWS), "ทั้งหมด");
   const stamp = new Date().toLocaleString("sv-SE",{timeZone:"Asia/Bangkok"}).slice(0,16).replace(/[-: ]/g,"");
   XLSX.writeFile(wb, `FoodSafety_Checkin_${stamp}.xlsx`);
