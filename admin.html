@@ -29,6 +29,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
 input,select{font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;min-width:0}
 input:focus,select:focus{border-color:var(--red)}
 .login input{width:100%;font-size:16px;padding:12px}
+.login input + input{margin-top:10px}
 .btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-weight:600;color:#fff;background:var(--red);white-space:nowrap}
 .btn:hover{background:var(--red-d)}
 .btn.green{background:var(--green)}
@@ -75,6 +76,7 @@ tbody tr.flash{animation:flash 2.4s ease-out}
     <h2>Admin · Food Safety</h2>
     <p>ดูรายชื่อผู้เข้าอบรมแบบเรียลไทม์</p>
     <form id="loginForm">
+      <input id="user" type="text" placeholder="ชื่อผู้ใช้ (User)" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <input id="pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" required>
       <button class="btn full" id="loginBtn" type="submit">เข้าสู่ระบบ</button>
       <div class="err" id="loginErr"></div>
@@ -131,15 +133,15 @@ const SB = "https://gwzsjlxvvpuslevlfqdt.supabase.co";
 const KEY = "sb_publishable_krV9mWs-5fZEXEGNUfVrcw_5t64sWCd";
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
-let PASS = "", ROWS = [], FILTER = "all", SORT = {k:"seq", dir:1}, poll, channel, seen = new Set(), first = true;
-try{ PASS = sessionStorage.getItem("fsPass") || ""; }catch(_){}
+let USER = "", PASS = "", ROWS = [], FILTER = "all", SORT = {k:"seq", dir:1}, poll, channel, seen = new Set(), first = true;
+try{ USER = sessionStorage.getItem("fsUser") || ""; PASS = sessionStorage.getItem("fsPass") || ""; }catch(_){}
 
 const fmt = t => t ? new Date(t).toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",second:"2-digit"}) : "";
 const fullName = r => (r.title||"") + r.name;
 
 async function load(){
   const r = await fetch(`${SB}/rest/v1/rpc/fs_admin_list`, {method:"POST",
-    headers:{"Content-Type":"application/json", apikey:KEY, Authorization:"Bearer "+KEY}, body:JSON.stringify({p_pass:PASS})});
+    headers:{"Content-Type":"application/json", apikey:KEY, Authorization:"Bearer "+KEY}, body:JSON.stringify({p_user:USER, p_pass:PASS})});
   if(!r.ok) throw new Error("HTTP "+r.status);
   const d = await r.json();
   if(!d.ok) return false;
@@ -253,17 +255,17 @@ async function start(){
   $("loginErr").textContent = ""; $("loginBtn").setAttribute("aria-disabled","true"); $("loginBtn").textContent = "กำลังตรวจสอบ...";
   try{
     if(await load()){
-      try{ sessionStorage.setItem("fsPass", PASS); }catch(_){}
+      try{ sessionStorage.setItem("fsUser", USER); sessionStorage.setItem("fsPass", PASS); }catch(_){}
       $("login").hidden = true; $("app").hidden = false;
       if(!channel) connect();
       clearInterval(poll); poll = setInterval(() => load().catch(()=>{}), 10000);
-    } else { try{ sessionStorage.removeItem("fsPass"); }catch(_){} $("loginErr").textContent = "รหัสผ่านไม่ถูกต้อง"; }
+    } else { try{ sessionStorage.removeItem("fsUser"); sessionStorage.removeItem("fsPass"); }catch(_){} $("loginErr").textContent = "User หรือรหัสผ่านไม่ถูกต้อง"; }
   }catch(_){ $("loginErr").textContent = "เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"; }
   $("loginBtn").removeAttribute("aria-disabled"); $("loginBtn").textContent = "เข้าสู่ระบบ";
 }
-$("loginForm").onsubmit = e => { e.preventDefault(); PASS = $("pass").value; start(); };
-$("logout").onclick = () => { try{ sessionStorage.removeItem("fsPass"); }catch(_){} location.reload(); };
-if(PASS) start();
+$("loginForm").onsubmit = e => { e.preventDefault(); USER = $("user").value.trim(); PASS = $("pass").value; start(); };
+$("logout").onclick = () => { try{ sessionStorage.removeItem("fsUser"); sessionStorage.removeItem("fsPass"); }catch(_){} location.reload(); };
+if(USER && PASS) start();
 </script>
 </body>
 </html>
