@@ -7,8 +7,8 @@
 <title>Admin · Food Safety Check-in</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/supabase.min.js"></script>
 <style>
 :root{--red:#d7141d;--red-d:#a50f16;--ink:#1d2330;--mute:#6b7385;--line:#e4e7ee;--bg:#f6f7fa;--card:#fff;--green:#14995a;--green-bg:#e7f6ee;--amber:#b7791f;--amber-bg:#fff6e5;--grey-bg:#eef0f4}
 *{box-sizing:border-box}
@@ -108,6 +108,7 @@ tbody tr.flash{animation:flash 2.4s ease-out}
       <select id="fArea"><option value="">ทุก Area</option></select>
       <select id="fPos"><option value="">ทุกตำแหน่ง</option></select>
       <button class="btn green" id="export">⬇ Export Excel</button>
+      <a class="btn ghost" href="qr.html" target="_blank" rel="noopener">▦ QR เช็กอิน</a>
     </div>
     <div class="meta"><span id="count"></span><span class="sp" id="upd"></span></div>
 

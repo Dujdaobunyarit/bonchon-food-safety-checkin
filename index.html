@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>เช็กอิน · Food Safety</title>
+<meta name="description" content="ลงชื่อเข้าเรียนหลักสูตร Food Safety · 8 ธ.ค. 2569 — ค้นหารหัสพนักงานหรือชื่อ แล้วกดเช็กอิน">
+<meta property="og:title" content="เช็กอิน · หลักสูตร Food Safety">
+<meta property="og:description" content="8 ธ.ค. 2569 · 09.00–17.00 น. — ค้นหารหัสพนักงานหรือชื่อ แล้วกดเช็กอิน">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#d7141d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -146,14 +151,16 @@ function ask(r){
   picked = r;
   $("cName").textContent = r.name;
   $("cMeta").textContent = `${r.emp_id} · ${r.position || ""}${r.position ? " · " : ""}${r.branch || ""}`;
-  $("confirm").showModal();
+  const dlg = $("confirm");
+  if(typeof dlg.showModal === "function") dlg.showModal();
+  else if(window.confirm(`ยืนยันเช็กอิน\n${r.name}\n${r.emp_id}`)) $("cYes").onclick();
 }
-$("cNo").onclick = () => $("confirm").close();
+$("cNo").onclick = () => { if($("confirm").open) $("confirm").close(); };
 $("cYes").onclick = async () => {
   $("cYes").setAttribute("aria-disabled","true"); $("cYes").textContent = "กำลังบันทึก...";
   try{
     const d = await rpc("fs_checkin", {p_id:picked.id});
-    $("confirm").close();
+    if($("confirm").open) $("confirm").close();
     if(d.ok) showDone(d); else alert("ไม่พบรายชื่อนี้ กรุณาลองใหม่");
   }catch(_){ alert("บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"); }
   $("cYes").removeAttribute("aria-disabled"); $("cYes").textContent = "ยืนยัน เช็กอิน";
